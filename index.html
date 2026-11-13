@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Plum Yard</title>
+<meta name="description" content="The Plum Yard is now online. Pick your matcha, V60 or smoothie and send your order on WhatsApp.">
+<meta name="theme-color" content="#7B1524">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Plum Yard | Order on WhatsApp">
+<meta property="og:description" content="Now online. Pick your drinks and send your order on WhatsApp.">
+<meta property="og:image" content="https://theplumyard.github.io/preview.jpg">
+<meta property="og:url" content="https://theplumyard.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one narrow menu card on a pale-blue yard, striped awning on top, order bar pinned below. Single theme by choice: the brand's blue and plum. */
+  --sky: #CCDAEC;
+  --sky-deep: #B9CAE0;
+  --paper: #F4EADF;
+  --plum: #7B1524;
+  --plum-deep: #5A0E1A;
+  --ink: #3B1A20;
+  --muted: #7C6166;
+  --line: rgba(123, 21, 36, .28);
+  --ok: #1F6B4A;
+  --display: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
+  --body: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-bottom: 96px;
+}
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--plum); outline-offset: 3px; border-radius: 4px; }
+
+/* Awning */
+.awning {
+  height: 34px;
+  background: repeating-linear-gradient(90deg, var(--plum) 0 28px, var(--paper) 28px 56px);
+  position: relative;
+  box-shadow: 0 1px 0 rgba(90, 14, 26, .25);
+}
+.awning::after {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 100%;
+  height: 14px;
+  background:
+    radial-gradient(circle at 14px 0, var(--plum) 13.5px, transparent 14px) 0 0 / 56px 14px repeat-x,
+    radial-gradient(circle at 42px 0, var(--paper) 13.5px, transparent 14px) 0 0 / 56px 14px repeat-x;
+  filter: drop-shadow(0 2px 2px rgba(90, 14, 26, .18));
+}
+
+.wrap { max-width: 560px; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 28px; }
+
+/* Masthead */
+.mast { text-align: center; padding-top: 52px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.mono { width: 74px; height: 104px; display: block; }
+.mono text { font-family: var(--display); font-weight: 500; fill: var(--plum); }
+h1 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(2.1rem, 9.5vw, 3.1rem);
+  letter-spacing: .14em;
+  margin: 0;
+  color: var(--plum);
+  line-height: 1.05;
+  text-wrap: balance;
+}
+h1 .sm { font-size: .78em; }
+.tag { margin: 0; color: var(--plum-deep); font-family: var(--display); font-style: italic; font-size: 1.2rem; }
+
+/* Menu card */
+.card {
+  background: var(--paper);
+  border: 1px solid var(--plum);
+  outline: 1px solid var(--plum);
+  outline-offset: -6px;
+  padding: 30px 22px 26px;
+}
+.eyebrow {
+  display: flex; align-items: center; gap: 14px; justify-content: center;
+  font-family: var(--display); font-size: 1.05rem; letter-spacing: .5em; color: var(--plum);
+  margin: 0 0 6px; padding-left: .5em; font-weight: 500;
+}
+.eyebrow::before, .eyebrow::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+.currency { text-align: center; color: var(--muted); font-size: .8rem; margin: 0 0 8px; letter-spacing: .04em; }
+
+.section { margin-top: 22px; }
+.section h2 {
+  font-family: var(--display); font-weight: 600; font-size: 1.45rem; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--plum); margin: 0;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+}
+.section h2 small { font-family: var(--body); font-size: .75rem; letter-spacing: .06em; font-weight: 500; color: var(--muted); text-transform: none; }
+.rule { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; color: var(--plum); }
+.rule::before, .rule::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+.rule span { font-size: .7rem; line-height: 1; }
+
+ul.items { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.row + .row { border-top: 1px dotted var(--line); }
+.row .name { font-family: var(--display); font-size: 1.28rem; font-weight: 500; line-height: 1.2; flex: 1; min-width: 0; }
+.row .price { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--plum); min-width: 2ch; text-align: right; }
+.row.on .name { color: var(--plum); }
+
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--plum); border-radius: 999px; background: #fff8f0; flex: none; }
+.stepper button {
+  width: 38px; height: 38px; border: 0; background: transparent; cursor: pointer;
+  font-size: 1.25rem; line-height: 1; color: var(--plum); border-radius: 999px;
+  display: grid; place-items: center; transition: background .15s;
+}
+.stepper button:hover:not(:disabled) { background: rgba(123, 21, 36, .1); }
+.stepper button:disabled { color: rgba(123, 21, 36, .3); cursor: default; }
+.stepper output { min-width: 22px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.row:not(.on) .stepper output { color: rgba(59, 26, 32, .35); }
+
+/* Order */
+.order h2.big {
+  font-family: var(--display); font-weight: 500; font-size: 1.9rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--plum); margin: 0 0 4px; text-align: center;
+}
+.empty { text-align: center; color: var(--muted); margin: 14px 0 6px; }
+.lines { list-style: none; margin: 14px 0 0; padding: 0; }
+.lines li { display: flex; gap: 10px; justify-content: space-between; padding: 7px 0; border-bottom: 1px dotted var(--line); }
+.lines .q { color: var(--plum); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 6px; }
+.lines .amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; font-weight: 600; }
+.total .sum { font-family: var(--display); font-size: 1.7rem; color: var(--plum); font-variant-numeric: tabular-nums; }
+
+form { display: flex; flex-direction: column; gap: 16px; margin-top: 22px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+label, legend { font-size: .82rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--plum-deep); padding: 0; }
+.opt { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
+input[type=text], textarea {
+  width: 100%; border: 1px solid var(--line); background: #fff8f0; border-radius: 6px; padding: 12px; font-size: 16px;
+}
+input[type=text]:focus, textarea:focus { outline: 2px solid var(--plum); outline-offset: 0; border-color: var(--plum); }
+textarea { resize: vertical; min-height: 64px; }
+fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--plum); border-radius: 999px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { text-align: center; padding: 11px 8px; cursor: pointer; text-transform: none; letter-spacing: .02em; font-size: .95rem; color: var(--plum); }
+.seg input:checked + label { background: var(--plum); color: var(--paper); }
+.seg input:focus-visible + label { outline: 2px solid var(--plum-deep); outline-offset: -4px; }
+.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .98rem; color: var(--ink); }
+.check input { width: 22px; height: 22px; accent-color: var(--plum); flex: none; margin: 1px 0 0; }
+.check small { display: block; color: var(--muted); font-weight: 400; }
+[hidden] { display: none !important; }
+
+.err { color: #9B1C1C; font-weight: 500; margin: 0; font-size: .95rem; }
+.send {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--plum); color: var(--paper); text-decoration: none;
+  padding: 16px 18px; border-radius: 999px; font-weight: 600; letter-spacing: .04em; font-size: 1.02rem;
+  transition: background .15s, transform .1s;
+}
+.send:hover { background: var(--plum-deep); }
+.send:active { transform: scale(.99); }
+.send[aria-disabled=true] { background: rgba(123, 21, 36, .4); }
+.send svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
+.hint { margin: 0; text-align: center; color: var(--muted); font-size: .88rem; }
+.copy { align-self: center; background: none; border: 0; color: var(--plum); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 10px; font-size: .92rem; }
+.copied { color: var(--ok); text-decoration: none; }
+
+footer { text-align: center; color: var(--plum-deep); font-size: .9rem; display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; }
+footer .num { font-family: var(--display); font-size: 1.35rem; letter-spacing: .06em; color: var(--plum); text-decoration: none; }
+
+/* Pinned bar */
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--sky) 70%, rgba(204, 218, 236, 0));
+  transform: translateY(110%); transition: transform .25s ease;
+}
+.bar.show { transform: none; }
+.bar a {
+  max-width: 528px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--plum-deep); color: var(--paper); text-decoration: none;
+  padding: 14px 20px; border-radius: 999px; box-shadow: 0 8px 22px rgba(90, 14, 26, .3);
+}
+.bar .count { font-variant-numeric: tabular-nums; }
+.bar .go { font-weight: 600; letter-spacing: .04em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+<div class="awning" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="mast">
+    <svg class="mono" viewBox="0 0 74 104" role="img" aria-label="TPY monogram">
+      <text x="0" y="40" font-size="52">T</text>
+      <text x="20" y="64" font-size="52">P</text>
+      <text x="36" y="100" font-size="52">Y</text>
+    </svg>
+    <h1>T<span class="sm">HE</span> P<span class="sm">LUM</span> Y<span class="sm">ARD</span></h1>
+    <p class="tag">Pick your drinks, send the order on WhatsApp.</p>
+  </header>
+
+  <main class="card" id="menu">
+    <p class="eyebrow">MENU</p>
+    <p class="currency">Prices in AED</p>
+    <div id="sections"></div>
+  </main>
+
+  <section class="card order" id="order" aria-labelledby="order-h">
+    <h2 class="big" id="order-h">Your order</h2>
+    <div class="rule" aria-hidden="true"><span>&#10086;</span></div>
+    <p class="empty" id="empty">Nothing here yet. Add drinks from the menu above.</p>
+    <ul class="lines" id="lines"></ul>
+    <div class="total" id="total-row" hidden><span>Total</span><span class="sum" id="total">AED 0</span></div>
+
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="cust-name">Your name</label>
+        <input type="text" id="cust-name" autocomplete="name" maxlength="60">
+      </div>
+      <fieldset>
+        <legend>How would you like it?</legend>
+        <div class="seg">
+          <input type="radio" name="mode" id="mode-pickup" value="Pickup" checked>
+          <label for="mode-pickup">Pickup</label>
+          <input type="radio" name="mode" id="mode-delivery" value="Delivery">
+          <label for="mode-delivery">Delivery</label>
+        </div>
+      </fieldset>
+      <div class="field" id="addr-field" hidden>
+        <label for="cust-addr">Delivery address</label>
+        <textarea id="cust-addr" autocomplete="street-address" maxlength="240" placeholder="Area, building, flat number"></textarea>
+      </div>
+      <div class="field">
+        <label for="cust-notes">Notes <span class="opt">(optional)</span></label>
+        <textarea id="cust-notes" maxlength="300" placeholder="Less sweet, extra ice, pickup time…"></textarea>
+      </div>
+      <label class="check" for="pay-link">
+        <input type="checkbox" id="pay-link">
+        <span>Send me a payment link<small>We reply on WhatsApp with a link to pay online.</small></span>
+      </label>
+
+      <p class="err" id="err" role="alert" hidden></p>
+      <a class="send" id="send" href="https://wa.me/971509591616" target="_blank" rel="noopener" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.2-1.3A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4.1 14.9l-.4-.2-2.6.7.7-2.5-.3-.4A8 8 0 0 1 12 4Z"/></svg>
+        <span>Send order on WhatsApp</span>
+      </a>
+      <p class="hint">WhatsApp opens with your order written out. Tap send there to place it.</p>
+      <button type="button" class="copy" id="copy">Copy order text instead</button>
+    </form>
+  </section>
+
+  <footer>
+    <span>Questions? Message us on WhatsApp</span>
+    <a class="num" href="https://wa.me/971509591616" target="_blank" rel="noopener">+971 50 959 1616</a>
+  </footer>
+</div>
+
+<div class="bar" id="bar">
+  <a href="#order"><span class="count" id="bar-count"></span><span class="go">Review order &rarr;</span></a>
+</div>
+
+<script>
+(function () {
+  var PHONE = "971509591616";
+  var MENU = [
+    { title: "Signatures", items: [
+      { id: "acai", name: "Acai Smoothie", price: 32 },
+      { id: "cloudy-strawberry", name: "Cloudy Strawberry", price: 25 }
+    ]},
+    { title: "Matcha", each: 31, items: [
+      { id: "m-classic", name: "Classic Matcha Latte", price: 31 },
+      { id: "m-pb", name: "Peanut Butter Matcha", price: 31 },
+      { id: "m-cookie", name: "Cookie Butter Matcha", price: 31 },
+      { id: "m-vanilla", name: "Salted Vanilla Matcha", price: 31 },
+      { id: "m-strawberry", name: "Strawberry Matcha", price: 31 },
+      { id: "m-cloudy", name: "Cloudy Matcha", price: 31 }
+    ]},
+    { title: "V60", each: 29, prefix: "V60 ", items: [
+      { id: "v-cinnamon", name: "Cinnamon Roll", price: 29 },
+      { id: "v-blackberry", name: "Blackberry Cobbler", price: 29 }
+    ]}
+  ];
+  var ALL = {};
+  MENU.forEach(function (s) { s.items.forEach(function (i) { i.full = (s.prefix || "") + i.name; ALL[i.id] = i; }); });
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cart = {};
+  var MAX = 20;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function renderMenu() {
+    var root = $("sections");
+    MENU.forEach(function (s) {
+      var sec = el("section", "section");
+      var h = el("h2", null, s.title);
+      if (s.each) h.appendChild(el("small", null, s.each + " each"));
+      sec.appendChild(h);
+      var rule = el("div", "rule"); rule.setAttribute("aria-hidden", "true");
+      rule.appendChild(el("span", null, "❦"));
+      sec.appendChild(rule);
+      var ul = el("ul", "items");
+      s.items.forEach(function (it) {
+        var li = el("li", "row"); li.id = "row-" + it.id;
+        li.appendChild(el("span", "name", it.name));
+        li.appendChild(el("span", "price", String(it.price)));
+        var st = el("div", "stepper");
+        var minus = el("button", null, "−"); minus.type = "button"; minus.id = "minus-" + it.id;
+        minus.setAttribute("aria-label", "Remove one " + it.full);
+        var out = el("output", null, "0"); out.id = "qty-" + it.id;
+        out.setAttribute("aria-label", it.full + " quantity");
+        var plus = el("button", null, "+"); plus.type = "button"; plus.id = "plus-" + it.id;
+        plus.setAttribute("aria-label", "Add one " + it.full);
+        minus.addEventListener("click", function () { change(it.id, -1); });
+        plus.addEventListener("click", function () { change(it.id, 1); });
+        st.appendChild(minus); st.appendChild(out); st.appendChild(plus);
+        li.appendChild(st);
+        ul.appendChild(li);
+      });
+      sec.appendChild(ul);
+      root.appendChild(sec);
+    });
+  }
+
+  function change(id, d) {
+    var q = Math.max(0, Math.min(MAX, (cart[id] || 0) + d));
+    if (q) cart[id] = q; else delete cart[id];
+    update();
+  }
+
+  function totals() {
+    var n = 0, sum = 0;
+    Object.keys(cart).forEach(function (id) { n += cart[id]; sum += cart[id] * ALL[id].price; });
+    return { n: n, sum: sum };
+  }
+
+  function mode() { return $("mode-delivery").checked ? "Delivery" : "Pickup"; }
+
+  function message() {
+    var t = totals();
+    var out = ["*The Plum Yard: new order*", ""];
+    Object.keys(ALL).forEach(function (id) {
+      if (cart[id]) out.push(cart[id] + " x " + ALL[id].full + " (AED " + cart[id] * ALL[id].price + ")");
+    });
+    out.push("", "*Total: AED " + t.sum + "*", "");
+    out.push("Name: " + $("cust-name").value.trim());
+    out.push("Order type: " + mode());
+    if (mode() === "Delivery") out.push("Address: " + $("cust-addr").value.trim());
+    var notes = $("cust-notes").value.trim();
+    if (notes) out.push("Notes: " + notes);
+    if ($("pay-link").checked) out.push("", "Please send me a payment link.");
+    return out.join("\n");
+  }
+
+  function problem() {
+    if (!totals().n) return "Add at least one drink from the menu.";
+    if (!$("cust-name").value.trim()) return "Add your name so we know who the order is for.";
+    if (mode() === "Delivery" && !$("cust-addr").value.trim()) return "Add your delivery address.";
+    return "";
+  }
+
+  function update() {
+    Object.keys(ALL).forEach(function (id) {
+      var q = cart[id] || 0;
+      $("qty-" + id).textContent = q;
+      $("minus-" + id).disabled = q === 0;
+      $("plus-" + id).disabled = q >= MAX;
+      $("row-" + id).classList.toggle("on", q > 0);
+    });
+    var t = totals();
+    var lines = $("lines"); lines.textContent = "";
+    Object.keys(ALL).forEach(function (id) {
+      if (!cart[id]) return;
+      var li = el("li");
+      var left = el("span");
+      left.appendChild(el("span", "q", cart[id] + " ×"));
+      left.appendChild(document.createTextNode(ALL[id].full));
+      li.appendChild(left);
+      li.appendChild(el("span", "amt", "AED " + cart[id] * ALL[id].price));
+      lines.appendChild(li);
+    });
+    $("empty").hidden = t.n > 0;
+    $("total-row").hidden = t.n === 0;
+    $("total").textContent = "AED " + t.sum;
+    $("bar").classList.toggle("show", t.n > 0);
+    $("bar-count").textContent = t.n + (t.n === 1 ? " drink" : " drinks") + " · AED " + t.sum;
+    $("addr-field").hidden = mode() !== "Delivery";
+    var p = problem();
+    $("send").setAttribute("aria-disabled", p ? "true" : "false");
+    $("send").href = "https://wa.me/" + PHONE + (p ? "" : "?text=" + encodeURIComponent(message()));
+    if (!p) $("err").hidden = true;
+    remember();
+  }
+
+  function remember() {
+    try {
+      localStorage.setItem("plumyard-customer", JSON.stringify({
+        name: $("cust-name").value, addr: $("cust-addr").value, mode: mode()
+      }));
+    } catch (e) {}
+  }
+  function recall() {
+    try {
+      var d = JSON.parse(localStorage.getItem("plumyard-customer") || "null");
+      if (!d) return;
+      if (d.name) $("cust-name").value = d.name;
+      if (d.addr) $("cust-addr").value = d.addr;
+      if (d.mode === "Delivery") $("mode-delivery").checked = true;
+    } catch (e) {}
+  }
+
+  function start(saved) {
+    renderMenu();
+    recall();
+    if (saved && saved.cart) {
+      Object.keys(saved.cart).forEach(function (id) { if (ALL[id]) cart[id] = saved.cart[id]; });
+      if (saved.notes) $("cust-notes").value = saved.notes;
+      if (saved.pay) $("pay-link").checked = true;
+    }
+    ["cust-name", "cust-addr", "cust-notes"].forEach(function (id) { $(id).addEventListener("input", update); });
+    ["mode-pickup", "mode-delivery", "pay-link"].forEach(function (id) { $(id).addEventListener("change", update); });
+    $("form").addEventListener("submit", function (e) { e.preventDefault(); });
+
+    $("send").addEventListener("click", function (e) {
+      var p = problem();
+      if (p) {
+        e.preventDefault();
+        $("err").textContent = p;
+        $("err").hidden = false;
+      }
+    });
+
+    $("copy").addEventListener("click", function () {
+      var btn = $("copy"), p = problem();
+      if (p) { $("err").textContent = p; $("err").hidden = false; return; }
+      var done = function (ok) {
+        btn.textContent = ok ? "Copied. Paste it in WhatsApp to +971 50 959 1616" : "Could not copy. Use the WhatsApp button above.";
+        btn.classList.toggle("copied", ok);
+        setTimeout(function () { btn.textContent = "Copy order text instead"; btn.classList.remove("copied"); }, 4000);
+      };
+      try { navigator.clipboard.writeText(message()).then(function () { done(true); }, function () { done(false); }); }
+      catch (err) { done(false); }
+    });
+
+    update();
+  }
+
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) {
+    hot.snapshot(function () { return { cart: cart, notes: $("cust-notes").value, pay: $("pay-link").checked }; });
+  }
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
