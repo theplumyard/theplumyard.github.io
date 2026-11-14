@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Plum Yard</title>
-<meta name="description" content="The Plum Yard is now online. Pick your matcha, V60 or smoothie and send your order on WhatsApp.">
+<meta name="description" content="The Plum Yard is now online. Pick your matcha, V60, smoothie or cookie and send your order on WhatsApp.">
 <meta name="theme-color" content="#7B1524">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -116,6 +116,7 @@ ul.items { list-style: none; margin: 0; padding: 0; }
 .row .name { font-family: var(--display); font-size: 1.28rem; font-weight: 500; line-height: 1.2; flex: 1; min-width: 0; }
 .row .price { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--plum); min-width: 2ch; text-align: right; }
 .row.on .name { color: var(--plum); }
+.row .name .desc { display: block; font-family: var(--body); font-size: .8rem; letter-spacing: .04em; color: var(--muted); margin-top: 2px; }
 
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--plum); border-radius: 999px; background: #fff8f0; flex: none; }
 .stepper button {
@@ -291,10 +292,13 @@ html { scroll-behavior: smooth; }
     { title: "V60", each: 29, prefix: "V60 ", items: [
       { id: "v-cinnamon", name: "Cinnamon Roll", price: 29 },
       { id: "v-blackberry", name: "Blackberry Cobbler", price: 29 }
+    ]},
+    { title: "Bakes", items: [
+      { id: "b-cookie", name: "The Yard Cookie", desc: "Chocolate chip", price: 12 }
     ]}
   ];
   var ALL = {};
-  MENU.forEach(function (s) { s.items.forEach(function (i) { i.full = (s.prefix || "") + i.name; ALL[i.id] = i; }); });
+  MENU.forEach(function (s) { s.items.forEach(function (i) { i.full = (s.prefix || "") + i.name + (i.desc ? " (" + i.desc + ")" : ""); ALL[i.id] = i; }); });
 
   var $ = function (id) { return document.getElementById(id); };
   var cart = {};
@@ -320,7 +324,9 @@ html { scroll-behavior: smooth; }
       var ul = el("ul", "items");
       s.items.forEach(function (it) {
         var li = el("li", "row"); li.id = "row-" + it.id;
-        li.appendChild(el("span", "name", it.name));
+        var nm = el("span", "name", it.name);
+        if (it.desc) nm.appendChild(el("small", "desc", it.desc));
+        li.appendChild(nm);
         li.appendChild(el("span", "price", String(it.price)));
         var st = el("div", "stepper");
         var minus = el("button", null, "−"); minus.type = "button"; minus.id = "minus-" + it.id;
