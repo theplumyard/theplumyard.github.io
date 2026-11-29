@@ -317,6 +317,14 @@ html { scroll-behavior: smooth; }
       { id: "m-strawberry", name: "Strawberry Matcha", price: 31 },
       { id: "m-cloudy", name: "Cloudy Matcha", price: 31 }
     ]},
+    { title: "Matcha by the Litre", each: 120, prefix: "1L ", items: [
+      { id: "l-classic", name: "Classic Matcha Latte", price: 120 },
+      { id: "l-pb", name: "Peanut Butter Matcha", price: 120 },
+      { id: "l-cookie", name: "Cookie Butter Matcha", price: 120 },
+      { id: "l-vanilla", name: "Salted Vanilla Matcha", price: 120 },
+      { id: "l-strawberry", name: "Strawberry Matcha", price: 120 },
+      { id: "l-cloudy", name: "Cloudy Matcha", price: 120 }
+    ]},
     { title: "V60", each: 29, prefix: "V60 ", items: [
       { id: "v-cinnamon", name: "Cinnamon Roll", price: 29 },
       { id: "v-blackberry", name: "Blackberry Cobbler", price: 29 }
@@ -384,7 +392,7 @@ html { scroll-behavior: smooth; }
     if (!$("redeem").checked || loyal.rewards < 1) return null;
     var best = null;
     Object.keys(cart).forEach(function (id) {
-      if (id.indexOf("b-") === 0) return; // cookies don't count as the free drink
+      if (id.indexOf("b-") === 0 || id.indexOf("l-") === 0) return; // the free drink is a regular cup
       if (!best || ALL[id].price < best.price) best = ALL[id];
     });
     return best;
@@ -456,7 +464,7 @@ html { scroll-behavior: smooth; }
     $("redeem-wrap").hidden = !canRedeem;
     if (canRedeem) {
       $("redeem-note").textContent = t.free ? "Your " + t.free.full + " is on us." :
-        (Object.keys(cart).some(function (id) { return id.indexOf("b-") !== 0; }) ? "We take off your cheapest drink." : "Add a drink to use it.");
+        (Object.keys(cart).some(function (id) { return id.indexOf("b-") !== 0 && id.indexOf("l-") !== 0; }) ? "We take off your cheapest drink." : "Add a drink to use it.");
     }
   }
 
