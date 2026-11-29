@@ -245,11 +245,7 @@ html { scroll-behavior: smooth; }
         <label for="cust-name">Your name</label>
         <input type="text" id="cust-name" autocomplete="name" maxlength="60">
       </div>
-      <div class="field" id="phone-field" hidden>
-        <label for="cust-phone">Your WhatsApp number <span class="opt">(collects your stamps)</span></label>
-        <input type="tel" id="cust-phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="05X XXX XXXX">
-      </div>
-      <div class="loyal" id="loyal" hidden>
+      <div class="loyal" id="loyal">
         <div class="loyal-head"><span class="loyal-title">The Yard Card</span><span class="loyal-rule">Buy 5, your 6th drink is free</span></div>
         <div class="stamps" id="stamps" aria-hidden="true"></div>
         <p class="loyal-msg" id="loyal-msg" aria-live="polite"></p>
@@ -303,10 +299,10 @@ html { scroll-behavior: smooth; }
 <script>
 (function () {
   var PHONE = "971509591616";
-  // Google Apps Script web app that keeps the loyalty tally. Empty = loyalty card hidden.
-  var LOYALTY_URL = "";
+  // The Yard Card: stamps are kept on the customer's own phone (this browser).
   var GOAL = 5;
-  var loyal = { phone: "", stamps: 0, rewards: 0, state: "idle" };
+  var CARD_KEY = "plumyard-card";
+  var loyal = { stamps: 0, rewards: 0, orders: 0 };
   var orderId = "", orderSig = "", recordedId = "";
   var MENU = [
     { title: "Signatures", items: [
@@ -385,7 +381,7 @@ html { scroll-behavior: smooth; }
   }
 
   function freeItem() {
-    if (!LOYALTY_URL || !$("redeem").checked || loyal.rewards < 1 || loyal.state !== "ok") return null;
+    if (!$("redeem").checked || loyal.rewards < 1) return null;
     var best = null;
     Object.keys(cart).forEach(function (id) {
       if (id.indexOf("b-") === 0) return; // cookies don't count as the free drink
@@ -401,60 +397,38 @@ html { scroll-behavior: smooth; }
     return { n: n, gross: sum, free: f, disc: f ? f.price : 0, sum: sum - (f ? f.price : 0), stamps: n - (f ? 1 : 0) };
   }
 
-  function cleanPhone(raw) {
-    var d = String(raw || "").replace(/\D/g, "");
-    if (d.indexOf("00") === 0) d = d.slice(2);
-    if (d.length === 10 && d.charAt(0) === "0") d = "971" + d.slice(1);
-    if (d.length === 9 && d.charAt(0) === "5") d = "971" + d;
-    return d.length >= 11 && d.length <= 15 ? d : "";
+  function loadCard() {
+    try {
+      var d = JSON.parse(localStorage.getItem(CARD_KEY) || "null");
+      if (d) { loyal.stamps = d.stamps || 0; loyal.rewards = d.rewards || 0; loyal.orders = d.orders || 0; recordedId = d.last || ""; }
+    } catch (e) {}
+  }
+  function saveCard() {
+    try { localStorage.setItem(CARD_KEY, JSON.stringify({ stamps: loyal.stamps, rewards: loyal.rewards, orders: loyal.orders, last: recordedId })); } catch (e) {}
   }
 
-  function applyCard(r) {
-    if (r && r.ok) { loyal.stamps = r.stamps || 0; loyal.rewards = r.rewards || 0; loyal.state = "ok"; }
-    else loyal.state = "error";
-    if (loyal.rewards < 1) $("redeem").checked = false;
-    update();
-  }
-
-  var lookupTimer = null;
-  function lookup() {
-    var p = cleanPhone($("cust-phone").value);
-    if (p === loyal.phone && loyal.state !== "error") return;
-    loyal.phone = p; loyal.stamps = 0; loyal.rewards = 0;
-    clearTimeout(lookupTimer);
-    if (!p) { loyal.state = "idle"; return; }
-    loyal.state = "loading";
-    lookupTimer = setTimeout(function () {
-      fetch(LOYALTY_URL + "?action=lookup&phone=" + p)
-        .then(function (r) { return r.json(); })
-        .then(function (r) { if (loyal.phone === p) applyCard(r); })
-        .catch(function () { if (loyal.phone === p) applyCard(null); });
-    }, 500);
+  // What this order does to the card (used for the message and on send)
+  function cardAfter(t) {
+    var st = loyal.stamps + t.stamps;
+    var rw = loyal.rewards - (t.free ? 1 : 0) + Math.floor(st / GOAL);
+    return { stamps: st % GOAL, rewards: rw, earned: Math.floor(st / GOAL), order: loyal.orders + 1 };
   }
 
   function record() {
-    if (!LOYALTY_URL || !loyal.phone || recordedId === orderId) return;
+    if (recordedId === orderId) return;
+    var t = totals(), n = cardAfter(t);
+    loyal.stamps = n.stamps; loyal.rewards = n.rewards; loyal.orders = n.order;
     recordedId = orderId;
-    var t = totals();
-    var q = "?action=order&id=" + orderId + "&phone=" + loyal.phone +
-      "&name=" + encodeURIComponent($("cust-name").value.trim()) +
-      "&items=" + t.n + "&redeem=" + (t.free ? 1 : 0) + "&total=" + t.sum +
-      "&summary=" + encodeURIComponent(Object.keys(cart).map(function (id) { return cart[id] + "x " + ALL[id].full; }).join(", "));
-    fetch(LOYALTY_URL + q, { keepalive: true })
-      .then(function (r) { return r.json(); })
-      .then(function (r) { if (r && r.ok) { $("redeem").checked = false; applyCard(r); } })
-      .catch(function () {});
+    $("redeem").checked = false;
+    saveCard();
+    update();
   }
 
   function renderCard(t) {
-    var on = !!LOYALTY_URL;
-    $("phone-field").hidden = !on;
-    $("loyal").hidden = !on;
-    if (!on) return;
     var box = $("stamps"); box.textContent = "";
-    var have = loyal.state === "ok" ? loyal.stamps : 0;
+    var have = loyal.stamps;
     var sent = recordedId && recordedId === orderId;
-    var adds = loyal.state === "ok" && !sent ? t.stamps : 0;
+    var adds = !sent ? t.stamps : 0;
     var tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     for (var i = 0; i < GOAL; i++) {
       var c = el("div", "stamp");
@@ -468,19 +442,17 @@ html { scroll-behavior: smooth; }
     box.appendChild(f);
 
     var msg;
-    if (loyal.state === "idle") msg = "Add your WhatsApp number to see your stamps. Every drink or cookie is a stamp.";
-    else if (loyal.state === "loading") msg = "Checking your card…";
-    else if (loyal.state === "error") msg = "We couldn't reach your card right now. Try again in a moment.";
-    else {
+    {
       var left = GOAL - have;
-      if (loyal.rewards > 0) msg = "You have " + (loyal.rewards === 1 ? "a free drink" : loyal.rewards + " free drinks") + " ready.";
+      if (loyal.rewards > 0) msg = "You have " + (loyal.rewards === 1 ? "a free drink" : loyal.rewards + " free drinks") + " ready, plus " + have + " of " + GOAL + " stamps toward the next.";
+      else if (!loyal.orders && !adds) msg = "Every drink or cookie is a stamp. Collect 5 and your 6th drink is free.";
       else msg = have + " of " + GOAL + " stamps. " + left + " more for a free drink.";
       if (sent) msg = "Stamps added for this order. " + msg;
       else if (adds > 0) msg += have + adds >= GOAL ? " This order earns you a free drink!" : " This order adds " + adds + (adds === 1 ? " stamp." : " stamps.");
     }
     $("loyal-msg").textContent = msg;
 
-    var canRedeem = loyal.state === "ok" && loyal.rewards > 0 && !sent;
+    var canRedeem = loyal.rewards > 0 && !sent;
     $("redeem-wrap").hidden = !canRedeem;
     if (canRedeem) {
       $("redeem-note").textContent = t.free ? "Your " + t.free.full + " is on us." :
@@ -503,7 +475,9 @@ html { scroll-behavior: smooth; }
     if (mode() === "Delivery") out.push("Address: " + $("cust-addr").value.trim());
     var notes = $("cust-notes").value.trim();
     if (notes) out.push("Notes: " + notes);
-    if (LOYALTY_URL && loyal.phone) out.push("Loyalty card: +" + loyal.phone + (loyal.state === "ok" ? " (" + loyal.stamps + "/" + GOAL + " stamps before this order)" : ""));
+    var n = cardAfter(t);
+    out.push("", "Yard Card: order " + n.order + " from this phone. Stamps " + loyal.stamps + "/" + GOAL + " -> " + n.stamps + "/" + GOAL +
+      (t.free ? ". Free drink used" : "") + (n.earned ? ". Free drink earned" : "") + (n.rewards ? ". Free drinks ready: " + n.rewards : ""));
     if ($("pay-link").checked) out.push("", "Please send me a payment link.");
     return out.join("\n");
   }
@@ -541,7 +515,7 @@ html { scroll-behavior: smooth; }
     $("disc-row").hidden = !t.free;
     if (t.free) { $("disc-name").textContent = "Free drink: " + t.free.full; $("disc").textContent = "-AED " + t.disc; }
     renderCard(t);
-    var sig = JSON.stringify(cart) + "|" + loyal.phone;
+    var sig = JSON.stringify(cart);
     if (sig !== orderSig) { orderSig = sig; orderId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
     $("bar").classList.toggle("show", t.n > 0);
     $("bar-count").textContent = t.n + (t.n === 1 ? " item" : " items") + " · AED " + t.sum;
@@ -556,7 +530,7 @@ html { scroll-behavior: smooth; }
   function remember() {
     try {
       localStorage.setItem("plumyard-customer", JSON.stringify({
-        name: $("cust-name").value, addr: $("cust-addr").value, mode: mode(), phone: $("cust-phone").value
+        name: $("cust-name").value, addr: $("cust-addr").value, mode: mode()
       }));
     } catch (e) {}
   }
@@ -567,7 +541,6 @@ html { scroll-behavior: smooth; }
       if (d.name) $("cust-name").value = d.name;
       if (d.addr) $("cust-addr").value = d.addr;
       if (d.mode === "Delivery") $("mode-delivery").checked = true;
-      if (d.phone) $("cust-phone").value = d.phone;
     } catch (e) {}
   }
 
@@ -581,7 +554,6 @@ html { scroll-behavior: smooth; }
     }
     ["cust-name", "cust-addr", "cust-notes"].forEach(function (id) { $(id).addEventListener("input", update); });
     ["mode-pickup", "mode-delivery", "pay-link", "redeem"].forEach(function (id) { $(id).addEventListener("change", update); });
-    $("cust-phone").addEventListener("input", function () { if (LOYALTY_URL) lookup(); update(); });
     $("form").addEventListener("submit", function (e) { e.preventDefault(); });
 
     $("send").addEventListener("click", function (e) {
@@ -605,7 +577,7 @@ html { scroll-behavior: smooth; }
       catch (err) { done(false); }
     });
 
-    if (LOYALTY_URL && $("cust-phone").value) lookup();
+    loadCard();
     update();
   }
 
