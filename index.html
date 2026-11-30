@@ -247,7 +247,7 @@ html { scroll-behavior: smooth; }
         <label for="cust-name">Your name</label>
         <input type="text" id="cust-name" autocomplete="name" maxlength="60">
       </div>
-      <div class="loyal" id="loyal">
+      <div class="loyal" id="loyal" hidden>
         <div class="loyal-head"><span class="loyal-title">The Yard Card</span><span class="loyal-rule">Buy 5, your 6th drink is free</span></div>
         <div class="stamps" id="stamps" aria-hidden="true"></div>
         <p class="loyal-msg" id="loyal-msg" aria-live="polite"></p>
@@ -302,6 +302,7 @@ html { scroll-behavior: smooth; }
 (function () {
   var PHONE = "971509591616";
   // The Yard Card: stamps are kept on the customer's own phone (this browser).
+  var LOYALTY = false; // The Yard Card switched off; set to true to bring it back
   var GOAL = 5;
   var CARD_KEY = "plumyard-card";
   var loyal = { stamps: 0, rewards: 0, orders: 0 };
@@ -415,7 +416,7 @@ html { scroll-behavior: smooth; }
   }
 
   function freeItem() {
-    if (!$("redeem").checked || loyal.rewards < 1) return null;
+    if (!LOYALTY || !$("redeem").checked || loyal.rewards < 1) return null;
     var best = null;
     Object.keys(cart).forEach(function (id) {
       if (id.indexOf("b-") === 0 || id.indexOf("l-") === 0) return; // the free drink is a regular cup
@@ -449,7 +450,7 @@ html { scroll-behavior: smooth; }
   }
 
   function record() {
-    if (recordedId === orderId) return;
+    if (!LOYALTY || recordedId === orderId) return;
     var t = totals(), n = cardAfter(t);
     loyal.stamps = n.stamps; loyal.rewards = n.rewards; loyal.orders = n.order;
     recordedId = orderId;
@@ -459,6 +460,8 @@ html { scroll-behavior: smooth; }
   }
 
   function renderCard(t) {
+    $("loyal").hidden = !LOYALTY;
+    if (!LOYALTY) return;
     var box = $("stamps"); box.textContent = "";
     var have = loyal.stamps;
     var sent = recordedId && recordedId === orderId;
@@ -510,7 +513,7 @@ html { scroll-behavior: smooth; }
     var notes = $("cust-notes").value.trim();
     if (notes) out.push("Notes: " + notes);
     var n = cardAfter(t);
-    out.push("", "Yard Card: order " + n.order + " from this phone. Stamps " + loyal.stamps + "/" + GOAL + " -> " + n.stamps + "/" + GOAL +
+    if (LOYALTY) out.push("", "Yard Card: order " + n.order + " from this phone. Stamps " + loyal.stamps + "/" + GOAL + " -> " + n.stamps + "/" + GOAL +
       (t.free ? ". Free drink used" : "") + (n.earned ? ". Free drink earned" : "") + (n.rewards ? ". Free drinks ready: " + n.rewards : ""));
     if ($("pay-link").checked) out.push("", "Please send me a payment link.");
     return out.join("\n");
