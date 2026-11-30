@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Sans:wght@400;500;600&family=Amiri:wght@700&display=swap" rel="stylesheet">
 <style>
 :root {
   /* Layout: one narrow menu card on a pale-blue yard, striped awning on top, order bar pinned below. Single theme by choice: the brand's blue and plum. */
@@ -192,6 +192,28 @@ fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: colu
 .stamp.free.ready { background: var(--plum); color: var(--paper); border-style: solid; }
 .loyal-msg { margin: 0; font-size: .95rem; }
 .disc { display: flex; justify-content: space-between; color: var(--ok); font-weight: 600; padding-top: 10px; }
+/* UAE National Day theme (1 to 3 December) */
+body.uae .awning { background: repeating-linear-gradient(90deg, #C8102E 0 28px, #00732F 28px 56px, #FFFFFF 56px 84px, #000000 84px 112px); }
+body.uae .awning::after {
+  background:
+    radial-gradient(circle at 14px 0, #C8102E 13.5px, transparent 14px) 0 0 / 112px 14px repeat-x,
+    radial-gradient(circle at 42px 0, #00732F 13.5px, transparent 14px) 0 0 / 112px 14px repeat-x,
+    radial-gradient(circle at 70px 0, #FFFFFF 13.5px, transparent 14px) 0 0 / 112px 14px repeat-x,
+    radial-gradient(circle at 98px 0, #000000 13.5px, transparent 14px) 0 0 / 112px 14px repeat-x;
+}
+.nd { background: #FFFFFF; border: 1px solid var(--plum); padding: 22px 20px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.nd-flag { display: flex; width: 150px; height: 30px; }
+.nd-flag .r { width: 25%; background: #C8102E; }
+.nd-flag .s { flex: 1; display: flex; flex-direction: column; }
+.nd-flag .s i { flex: 1; }
+.nd-flag .g { background: #00732F; } .nd-flag .w { background: #FFFFFF; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.15); } .nd-flag .b { background: #000000; }
+.nd-eyebrow { margin: 6px 0 0; font-size: .78rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--plum-deep); }
+.nd-title { margin: 0; font-family: var(--display); font-size: clamp(1.9rem, 8vw, 2.5rem); font-weight: 500; line-height: 1.1; color: var(--plum); text-wrap: balance; }
+.nd-title b { font-weight: 700; color: #00732F; white-space: nowrap; }
+.nd-ar { margin: 0; font-family: "Amiri", "Noto Naskh Arabic", serif; font-size: 1.5rem; font-weight: 700; color: var(--plum); }
+.nd-note { margin: 0; font-size: .85rem; color: var(--muted); }
+.offer-row { display: flex; justify-content: space-between; gap: 10px; color: #00732F; font-weight: 600; padding-top: 10px; }
+.offer-hint { margin: 8px 0 0; font-size: .9rem; color: #00732F; text-align: right; }
 footer { text-align: center; color: var(--plum-deep); font-size: .9rem; display: flex; flex-direction: column; gap: 4px; padding-bottom: 12px; }
 footer .num { font-family: var(--display); font-size: 1.35rem; letter-spacing: .06em; color: var(--plum); text-decoration: none; }
 
@@ -228,6 +250,14 @@ html { scroll-behavior: smooth; }
     <p class="tag">Pick your drinks, send the order on WhatsApp.</p>
   </header>
 
+  <section class="nd" id="nd" hidden aria-labelledby="nd-title">
+    <div class="nd-flag" aria-hidden="true"><span class="r"></span><span class="s"><i class="g"></i><i class="w"></i><i class="b"></i></span></div>
+    <p class="nd-eyebrow">UAE National Day · 1 to 3 December</p>
+    <p class="nd-title" id="nd-title">Any 2 drinks for <b>55 AED</b></p>
+    <p class="nd-ar" lang="ar" dir="rtl">يوم وطني سعيد</p>
+    <p class="nd-note">Regular cups only. Cookies and 1 litre bottles are not part of the offer.</p>
+  </section>
+
   <main class="card" id="menu">
     <p class="eyebrow">MENU</p>
     <p class="currency">Prices in AED</p>
@@ -239,8 +269,10 @@ html { scroll-behavior: smooth; }
     <div class="rule" aria-hidden="true"><span>&#10086;</span></div>
     <p class="empty" id="empty">Nothing here yet. Add drinks from the menu above.</p>
     <ul class="lines" id="lines"></ul>
+    <div class="offer-row" id="offer-row" hidden><span id="offer-name">National Day: 2 drinks for 55</span><span id="offer-amt">-AED 0</span></div>
     <div class="disc" id="disc-row" hidden><span id="disc-name">Free drink</span><span id="disc">-AED 0</span></div>
     <div class="total" id="total-row" hidden><span>Total</span><span class="sum" id="total">AED 0</span></div>
+    <p class="offer-hint" id="offer-hint" hidden></p>
 
     <form id="form" novalidate>
       <div class="field">
@@ -425,11 +457,32 @@ html { scroll-behavior: smooth; }
     return best;
   }
 
+  // UAE National Day offer: any 2 regular drinks for 55 AED, 1 to 3 December 2026 (UAE time).
+  // Preview any time by adding #national-day to the link.
+  var ND_START = Date.UTC(2026, 10, 30, 20, 0, 0); // 1 Dec 00:00 in the UAE
+  var ND_END = Date.UTC(2026, 11, 3, 20, 0, 0);    // 4 Dec 00:00 in the UAE
+  var ND_PAIR = 55;
+  function ndOn() { return location.hash === "#national-day" || (Date.now() >= ND_START && Date.now() < ND_END); }
+  function ndEligible(id) { return id.indexOf("b-") !== 0 && id.indexOf("l-") !== 0; }
+  function ndOffer() {
+    if (!ndOn()) return { disc: 0, pairs: 0, odd: 0 };
+    var prices = [];
+    Object.keys(cart).forEach(function (id) { if (ndEligible(id)) for (var i = 0; i < cart[id]; i++) prices.push(ALL[id].price); });
+    prices.sort(function (a, b) { return b - a; });
+    var disc = 0, pairs = 0;
+    for (var i = 0; i + 1 < prices.length; i += 2) {
+      var save = prices[i] + prices[i + 1] - ND_PAIR;
+      if (save > 0) { disc += save; pairs++; }
+    }
+    return { disc: disc, pairs: pairs, odd: prices.length % 2 };
+  }
+
   function totals() {
     var n = 0, sum = 0;
     Object.keys(cart).forEach(function (id) { n += cart[id]; sum += cart[id] * ALL[id].price; });
     var f = freeItem();
-    return { n: n, gross: sum, free: f, disc: f ? f.price : 0, sum: sum - (f ? f.price : 0), stamps: n - (f ? 1 : 0) };
+    var nd = ndOffer();
+    return { n: n, gross: sum, free: f, disc: f ? f.price : 0, nd: nd, sum: sum - (f ? f.price : 0) - nd.disc, stamps: n - (f ? 1 : 0) };
   }
 
   function loadCard() {
@@ -506,6 +559,7 @@ html { scroll-behavior: smooth; }
       if (cart[id]) out.push(cart[id] + " x " + ALL[id].full + " (AED " + cart[id] * ALL[id].price + ")");
     });
     if (t.free) out.push("Free drink (loyalty): " + t.free.full + " (-AED " + t.disc + ")");
+    if (t.nd.disc) out.push("National Day offer: " + t.nd.pairs + (t.nd.pairs === 1 ? " pair" : " pairs") + " of drinks for 55 AED (-AED " + t.nd.disc + ")");
     out.push("", "*Total: AED " + t.sum + "*", "");
     out.push("Name: " + $("cust-name").value.trim());
     out.push("Order type: " + mode());
@@ -563,6 +617,13 @@ html { scroll-behavior: smooth; }
     $("total-row").hidden = t.n === 0;
     $("total").textContent = "AED " + t.sum;
     $("disc-row").hidden = !t.free;
+    $("offer-row").hidden = !t.nd.disc;
+    if (t.nd.disc) {
+      $("offer-name").textContent = "National Day: " + (t.nd.pairs === 1 ? "2 drinks for 55" : t.nd.pairs + " × 2 drinks for 55");
+      $("offer-amt").textContent = "-AED " + t.nd.disc;
+    }
+    $("offer-hint").hidden = !(ndOn() && t.nd.odd);
+    if (ndOn() && t.nd.odd) $("offer-hint").textContent = "Add one more drink to get another 2 for 55 AED.";
     if (t.free) { $("disc-name").textContent = "Free drink: " + t.free.full; $("disc").textContent = "-AED " + t.disc; }
     renderCard(t);
     var sig = JSON.stringify(cart);
@@ -628,7 +689,9 @@ html { scroll-behavior: smooth; }
     });
 
     loadCard();
-    update();
+    var applyND = function () { var on = ndOn(); document.body.classList.toggle("uae", on); $("nd").hidden = !on; update(); };
+    window.addEventListener("hashchange", applyND);
+    applyND();
   }
 
   var hot = window.claude && window.claude.hot;
