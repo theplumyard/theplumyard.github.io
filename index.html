@@ -316,6 +316,7 @@ html { scroll-behavior: smooth; }
         <span>Send order on WhatsApp</span>
       </a>
       <p class="hint">WhatsApp opens with your order written out. Tap send there to place it.</p>
+      <p class="hint" id="log-note" hidden>We save your order details so we can prepare it.</p>
       <button type="button" class="copy" id="copy">Copy order text instead</button>
     </form>
   </section>
@@ -502,6 +503,25 @@ html { scroll-behavior: smooth; }
     return { stamps: st % GOAL, rewards: rw, earned: Math.floor(st / GOAL), order: loyal.orders + 1 };
   }
 
+  // Order log: a Google Apps Script web app that saves each order to a Google Sheet. Empty = off.
+  var ORDER_LOG_URL = "";
+  var loggedId = "";
+  function logOrder() {
+    if (!ORDER_LOG_URL || loggedId === orderId) return;
+    loggedId = orderId;
+    var t = totals();
+    var notes = $("cust-notes").value.trim();
+    var q = {
+      action: "order", id: orderId, name: $("cust-name").value.trim(), mode: mode(),
+      addr: mode() === "Delivery" ? $("cust-addr").value.trim() : "",
+      items: Object.keys(ALL).filter(function (id) { return cart[id]; }).map(function (id) { return cart[id] + " x " + ALL[id].full; }).join(", "),
+      count: t.n, subtotal: t.gross, discount: t.gross - t.sum, total: t.sum,
+      pay: $("pay-link").checked ? 1 : 0, notes: notes
+    };
+    var qs = Object.keys(q).map(function (k) { return k + "=" + encodeURIComponent(q[k]); }).join("&");
+    try { fetch(ORDER_LOG_URL + "?" + qs, { mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+
   function record() {
     if (!LOYALTY || recordedId === orderId) return;
     var t = totals(), n = cardAfter(t);
@@ -626,7 +646,8 @@ html { scroll-behavior: smooth; }
     if (ndOn() && t.nd.odd) $("offer-hint").textContent = "Add one more drink to get another 2 for 55 AED.";
     if (t.free) { $("disc-name").textContent = "Free drink: " + t.free.full; $("disc").textContent = "-AED " + t.disc; }
     renderCard(t);
-    var sig = JSON.stringify(cart);
+    var sig = JSON.stringify(cart) + "|" + $("cust-name").value + "|" + mode() + "|" + $("cust-addr").value + "|" + $("cust-notes").value + "|" + $("pay-link").checked;
+    $("log-note").hidden = !ORDER_LOG_URL;
     if (sig !== orderSig) { orderSig = sig; orderId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
     $("bar").classList.toggle("show", t.n > 0);
     $("bar-count").textContent = t.n + (t.n === 1 ? " item" : " items") + " · AED " + t.sum;
@@ -673,7 +694,7 @@ html { scroll-behavior: smooth; }
         e.preventDefault();
         $("err").textContent = p;
         $("err").hidden = false;
-      } else record();
+      } else { record(); logOrder(); }
     });
 
     $("copy").addEventListener("click", function () {
@@ -684,7 +705,7 @@ html { scroll-behavior: smooth; }
         btn.classList.toggle("copied", ok);
         setTimeout(function () { btn.textContent = "Copy order text instead"; btn.classList.remove("copied"); }, 4000);
       };
-      try { navigator.clipboard.writeText(message()).then(function () { done(true); record(); }, function () { done(false); }); }
+      try { navigator.clipboard.writeText(message()).then(function () { done(true); record(); logOrder(); }, function () { done(false); }); }
       catch (err) { done(false); }
     });
 
