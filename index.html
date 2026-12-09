@@ -346,8 +346,8 @@ html { scroll-behavior: smooth; }
   var orderId = "", orderSig = "", recordedId = "";
   var MENU = [
     { title: "Signatures", items: [
-      { id: "acai-pb", name: "Acai Smoothie", desc: "With peanut butter", price: 32 },
-      { id: "acai", name: "Acai Smoothie", desc: "Without peanut butter", price: 32 },
+      { pick: "acai", name: "Acai Smoothie", label: "Peanut butter", price: 32, options: [
+        { id: "acai-pb", name: "With peanut butter" }, { id: "acai", name: "Without peanut butter" } ] },
       { id: "cloudy-strawberry", name: "Cloudy Strawberry", price: 25 }
     ]},
     { title: "Matcha", items: [
@@ -360,27 +360,37 @@ html { scroll-behavior: smooth; }
       { id: "m-strawberry", name: "Strawberry Matcha", price: 33 },
       { id: "m-cloudy", name: "Cloudy Matcha", price: 31 }
     ]},
-    { title: "Matcha by the Litre", each: 175, prefix: "1L ", dropdown: true, items: [
-      { id: "l-classic", name: "Classic Matcha Latte", price: 175 },
-      { id: "l-pb", name: "Peanut Butter Matcha", price: 175 },
-      { id: "l-cookie", name: "Cookie Butter Matcha", price: 175 },
-      { id: "l-vanilla", name: "Salted Vanilla Matcha", price: 175 },
-      { id: "l-strawberry", name: "Strawberry Matcha", price: 175 }
+    { title: "Matcha by the Litre", each: 175, items: [
+      { pick: "litre", name: "1 Litre bottle", label: "Flavour", price: 175, full: "1L {o}", options: [
+        { id: "l-classic", name: "Classic Matcha Latte" }, { id: "l-pb", name: "Peanut Butter Matcha" },
+        { id: "l-cookie", name: "Cookie Butter Matcha" }, { id: "l-vanilla", name: "Salted Vanilla Matcha" },
+        { id: "l-strawberry", name: "Strawberry Matcha" } ] }
     ]},
     { title: "V60", each: 29, prefix: "V60 ", items: [
       { id: "v-cinnamon", name: "Cinnamon Roll", price: 29 },
       { id: "v-coconut", name: "Coconut Caramel Vanilla", price: 29 }
     ]},
-    { title: "V60 for 50 Cups", each: 375, prefix: "50-cup V60, ", items: [
-      { id: "c-brazil", name: "Brazil beans", price: 375 },
-      { id: "c-ethiopia", name: "Ethiopian beans", price: 375 }
+    { title: "V60 for 50 Cups", each: 375, items: [
+      { pick: "beans", name: "50 cups of V60", label: "Beans", price: 375, options: [
+        { id: "c-brazil", name: "Brazil beans" }, { id: "c-ethiopia", name: "Ethiopian beans" } ] }
     ]},
     { title: "Bakes", items: [
       { id: "b-cookie", name: "The Yard Cookie", desc: "Chocolate chip", price: 12 }
     ]}
   ];
   var ALL = {};
-  MENU.forEach(function (s) { s.items.forEach(function (i) { i.full = (s.prefix || "") + i.name + (i.desc ? " (" + i.desc + ")" : ""); ALL[i.id] = i; }); });
+  var PICKS = [];
+  MENU.forEach(function (s) { s.items.forEach(function (i) {
+    if (i.options) {           // one row with a dropdown; each option is its own cart item
+      PICKS.push(i);
+      i.options.forEach(function (o) {
+        ALL[o.id] = { id: o.id, name: o.name, price: i.price,
+          full: i.full ? i.full.replace("{o}", o.name) : i.name + " (" + o.name + ")" };
+      });
+      return;
+    }
+    i.full = (s.prefix || "") + i.name + (i.desc ? " (" + i.desc + ")" : ""); ALL[i.id] = i;
+  }); });
   Object.keys(ALL).forEach(function (id) { var i = ALL[id]; if (i.for) i.full = i.name + " (on " + ALL[i.for].name + ")"; });
 
   var $ = function (id) { return document.getElementById(id); };
@@ -394,6 +404,31 @@ html { scroll-behavior: smooth; }
     return e;
   }
 
+  function pickRow(it) {
+    var k = it.pick;
+    var li = el("li", "row"); li.id = "row-dd-" + k;
+    var nm = el("span", "name", it.name);
+    var lab = el("label", null, it.label); lab.htmlFor = "sel-" + k;
+    lab.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)";
+    var sel = el("select", "flavour"); sel.id = "sel-" + k;
+    it.options.forEach(function (o) { var op = el("option", null, o.name); op.value = o.id; sel.appendChild(op); });
+    sel.addEventListener("change", update);
+    nm.appendChild(lab); nm.appendChild(sel);
+    li.appendChild(nm);
+    li.appendChild(el("span", "price", String(it.price)));
+    var st = el("div", "stepper");
+    var minus = el("button", null, "\u2212"); minus.type = "button"; minus.id = "minus-dd-" + k;
+    minus.setAttribute("aria-label", "Remove one " + it.name + ", chosen option");
+    var out = el("output", null, "0"); out.id = "qty-dd-" + k; out.setAttribute("aria-label", it.name + ", chosen option, quantity");
+    var plus = el("button", null, "+"); plus.type = "button"; plus.id = "plus-dd-" + k;
+    plus.setAttribute("aria-label", "Add one " + it.name + ", chosen option");
+    minus.addEventListener("click", function () { change(sel.value, -1); });
+    plus.addEventListener("click", function () { change(sel.value, 1); });
+    st.appendChild(minus); st.appendChild(out); st.appendChild(plus);
+    li.appendChild(st);
+    return li;
+  }
+
   function renderMenu() {
     var root = $("sections");
     MENU.forEach(function (s) {
@@ -405,33 +440,8 @@ html { scroll-behavior: smooth; }
       rule.appendChild(el("span", null, "❦"));
       sec.appendChild(rule);
       var ul = el("ul", "items");
-      if (s.dropdown) {
-        var li = el("li", "row"); li.id = "row-ldrop";
-        var nm = el("span", "name", "1 Litre bottle");
-        var lab = el("label", "sr", "Flavour"); lab.htmlFor = "l-flavour";
-        lab.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)";
-        var sel = el("select", "flavour"); sel.id = "l-flavour";
-        s.items.forEach(function (it) { var o = el("option", null, it.name); o.value = it.id; sel.appendChild(o); });
-        sel.addEventListener("change", update);
-        nm.appendChild(lab); nm.appendChild(sel);
-        li.appendChild(nm);
-        li.appendChild(el("span", "price", String(s.each)));
-        var st = el("div", "stepper");
-        var minus = el("button", null, "\u2212"); minus.type = "button"; minus.id = "minus-ldrop";
-        minus.setAttribute("aria-label", "Remove one litre of the chosen flavour");
-        var out = el("output", null, "0"); out.id = "qty-ldrop"; out.setAttribute("aria-label", "Litres of the chosen flavour");
-        var plus = el("button", null, "+"); plus.type = "button"; plus.id = "plus-ldrop";
-        plus.setAttribute("aria-label", "Add one litre of the chosen flavour");
-        minus.addEventListener("click", function () { change(sel.value, -1); });
-        plus.addEventListener("click", function () { change(sel.value, 1); });
-        st.appendChild(minus); st.appendChild(out); st.appendChild(plus);
-        li.appendChild(st);
-        ul.appendChild(li);
-        sec.appendChild(ul);
-        root.appendChild(sec);
-        return;
-      }
       s.items.forEach(function (it) {
+        if (it.options) { ul.appendChild(pickRow(it)); return; }
         var li = el("li", it.addon ? "row addon" : "row"); li.id = "row-" + it.id;
         var nm = el("span", "name", it.name);
         if (it.desc) nm.appendChild(el("small", "desc", it.desc));
@@ -626,18 +636,18 @@ html { scroll-behavior: smooth; }
       $("plus-" + id).disabled = q >= MAX;
       $("row-" + id).classList.toggle("on", q > 0);
     });
-    var sel = $("l-flavour");
-    if (sel) {
-      var lq = cart[sel.value] || 0, anyL = false;
+    PICKS.forEach(function (it) {
+      var sel = $("sel-" + it.pick); if (!sel) return;
+      var q = cart[sel.value] || 0, any = false;
       Array.prototype.forEach.call(sel.options, function (o) {
-        var n = cart[o.value] || 0; if (n) anyL = true;
+        var n = cart[o.value] || 0; if (n) any = true;
         o.textContent = ALL[o.value].name + (n ? " (" + n + " in order)" : "");
       });
-      $("qty-ldrop").textContent = lq;
-      $("minus-ldrop").disabled = lq === 0;
-      $("plus-ldrop").disabled = lq >= MAX;
-      $("row-ldrop").classList.toggle("on", anyL);
-    }
+      $("qty-dd-" + it.pick).textContent = q;
+      $("minus-dd-" + it.pick).disabled = q === 0;
+      $("plus-dd-" + it.pick).disabled = q >= MAX;
+      $("row-dd-" + it.pick).classList.toggle("on", any);
+    });
     var t = totals();
     var lines = $("lines"); lines.textContent = "";
     Object.keys(ALL).forEach(function (id) {
