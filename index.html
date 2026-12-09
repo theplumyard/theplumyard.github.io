@@ -346,7 +346,9 @@ html { scroll-behavior: smooth; }
   var orderId = "", orderSig = "", recordedId = "";
   var MENU = [
     { title: "Signatures", items: [
-      { id: "acai", name: "Acai Smoothie", price: 32 },
+      { id: "acai-pb", name: "Acai Smoothie", desc: "With peanut butter", price: 32 },
+      { id: "x-acai", name: "Extra peanut butter", price: 3, addon: true, for: "acai-pb" },
+      { id: "acai", name: "Acai Smoothie", desc: "Without peanut butter", price: 32 },
       { id: "cloudy-strawberry", name: "Cloudy Strawberry", price: 25 }
     ]},
     { title: "Matcha", items: [
@@ -380,6 +382,7 @@ html { scroll-behavior: smooth; }
   ];
   var ALL = {};
   MENU.forEach(function (s) { s.items.forEach(function (i) { i.full = (s.prefix || "") + i.name + (i.desc ? " (" + i.desc + ")" : ""); ALL[i.id] = i; }); });
+  Object.keys(ALL).forEach(function (id) { var i = ALL[id]; if (i.for) i.full = i.name + " (on " + ALL[i.for].name + ")"; });
 
   var $ = function (id) { return document.getElementById(id); };
   var cart = {};
